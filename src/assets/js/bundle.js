@@ -1318,7 +1318,9 @@ class Address6 {
         return 'Global';
     }
     /**
-     * Return the type of the address
+     * Return the type of the address. An address in no named range is
+     * `Global unicast` inside `2000::/3` and `Reserved` outside it, matching the
+     * [IANA IPv6 Address Space Registry](https://www.iana.org/assignments/ipv6-address-space/).
      * @returns {String}
      */
     getType() {
@@ -1328,7 +1330,7 @@ class Address6 {
                 return entry[1];
             }
         }
-        return 'Global unicast';
+        return this.isHostInSubnet(GLOBAL_UNICAST_SUBNET) ? 'Global unicast' : 'Reserved';
     }
     /**
      * Return the bits in the given range as a BigInt
@@ -1505,7 +1507,7 @@ class Address6 {
         address = this.parse4in6(address);
         const badCharacters = address.match(constants6.RE_BAD_CHARACTERS);
         if (badCharacters) {
-            throw new address_error_1.AddressError(`Bad character${badCharacters.length > 1 ? 's' : ''} detected in address: ${badCharacters.join('')}`, address.replace(constants6.RE_BAD_CHARACTERS, '<span class="parse-error">$1</span>'));
+            throw new address_error_1.AddressError(`Bad character${badCharacters.length > 1 ? 's' : ''} detected in address: ${badCharacters.join('')}`, address.replace(constants6.RE_BAD_CHARACTERS, (character) => `<span class="parse-error">${helpers.escapeHtml(character)}</span>`));
         }
         const badAddress = address.match(constants6.RE_BAD_ADDRESS);
         if (badAddress) {
@@ -2331,6 +2333,7 @@ exports.TYPES = {
     '::/128': 'Unspecified',
     '::1/128': 'Loopback',
     '::ffff:0:0/96': 'IPv4-mapped',
+    '::ffff:0:0:0/96': 'IPv4-translated',
     'ff00::/8': 'Multicast',
     'fe80::/10': 'Link-local unicast',
     'fc00::/7': 'Unique local',
